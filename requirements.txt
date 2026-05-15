@@ -1,0 +1,8 @@
+chainlit
+ddgs
+trafilatura
+openai
+lxml_html_clean
+requests
+fastmcp
+dapr

@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  research-buddy:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - MCP_SERVER_URL=${MCP_SERVER_URL:-http://host.docker.internal:8080/sse}
+      - AGENT_PORT=8000
+      - PORT=8000
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  research-buddy-dapr:
+    image: daprio/daprd:1.13
+    command: [
+      "./daprd",
+      "-app-id", "research-buddy",
+      "-app-port", "8000",
+      "-dapr-http-port", "3500",
+      "-components-path", "/components"
+    ]
+    volumes:
+      - ./components:/components
+    depends_on:
+      - redis
+      - research-buddy
+    restart: unless-stopped
